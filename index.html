@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>会話術ゲーム 初デートへの道</title>
+<style>
+:root{
+  --bg1:#fff1f6; --bg2:#eef0ff;
+  --ink:#23212b; --sub:#6b6877;
+  --pink:#ff4f87; --pink-d:#d63a6e; --violet:#6c5ce7;
+  --card:#ffffff; --line:#e6e2ef;
+  --good:#1f9d63; --good-bg:#e5f7ee;
+  --ok:#b7791f; --ok-bg:#fff4dc;
+  --bad:#d6336c; --bad-bg:#ffe8ef;
+  --me:#8fe388;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  line-height:1.6;
+}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.app{
+  height:100vh;height:100dvh;
+  max-width:520px;margin:0 auto;
+  display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top);
+}
+
+/* ---------- start / result ---------- */
+.screen{flex:1;overflow-y:auto;padding:24px 18px calc(28px + env(safe-area-inset-bottom))}
+.hero{text-align:center;padding:12px 0 8px}
+.hero .emoji{font-size:54px;line-height:1}
+.hero h1{margin:10px 0 4px;font-size:26px;line-height:1.3;letter-spacing:.02em}
+.hero h1 span{display:block;font-size:15px;color:var(--pink-d);font-weight:700;margin-bottom:4px}
+.hero p{margin:6px 0;color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 18px rgba(108,92,231,.07)}
+.card h2{margin:0 0 8px;font-size:15px}
+.stage-list{list-style:none;margin:0;padding:0}
+.stage-list li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.stage-list li:first-child{border-top:0}
+.stage-list .ico{font-size:26px;width:36px;text-align:center}
+.stage-list b{display:block;font-size:14px}
+.stage-list small{color:var(--sub);font-size:12px}
+.primary{
+  width:100%;min-height:52px;border:0;border-radius:16px;
+  background:linear-gradient(135deg,var(--pink),#ff7a59);color:#fff;
+  font-weight:800;font-size:16px;letter-spacing:.03em;cursor:pointer;
+  box-shadow:0 8px 18px rgba(255,79,135,.35);
+  transition:transform .08s ease;
+}
+.primary:active{transform:translateY(2px) scale(.99)}
+.secondary{
+  width:100%;min-height:48px;border-radius:14px;border:2px solid var(--violet);
+  background:#fff;color:var(--violet);font-weight:700;cursor:pointer;margin-top:10px;
+}
+.note{font-size:12px;color:var(--sub);text-align:center;margin-top:12px}
+
+/* ---------- game ---------- */
+.top{padding:10px 14px 8px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .row1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.top .stage-name{font-weight:800;font-size:14px}
+.top .score{font-size:13px;color:var(--sub)}
+.top .score b{font-size:20px;color:var(--pink-d);display:inline-block}
+.top .score b.pop{animation:pop .4s ease}
+.mood{display:flex;align-items:center;gap:8px;margin-top:4px}
+.mood .face{font-size:22px;width:28px;text-align:center}
+.mood .bar{flex:1;height:10px;background:#eceaf5;border-radius:999px;overflow:hidden}
+.mood .bar i{display:block;height:100%;width:50%;border-radius:999px;background:linear-gradient(90deg,#8b7bff,var(--pink));transition:width .6s ease}
+.mood small{font-size:11px;color:var(--sub);white-space:nowrap}
+
+.chat{flex:1;overflow-y:auto;padding:14px 12px 8px;scroll-behavior:smooth}
+.row{display:flex;gap:8px;margin:8px 0;align-items:flex-end;animation:rise .25s ease}
+.row.me{justify-content:flex-end}
+.avatar{width:34px;height:34px;border-radius:50%;background:#ffe1ec;display:grid;place-items:center;font-size:20px;flex:none}
+.bubble{max-width:78%;padding:9px 13px;border-radius:18px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.row.partner .bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px}
+.row.me .bubble{background:var(--me);border-bottom-right-radius:6px}
+.typing{display:inline-flex;gap:4px;padding:13px 14px}
+.typing span{width:7px;height:7px;border-radius:50%;background:#b9b4c9;animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+.divider{display:flex;align-items:center;gap:10px;margin:18px 4px 6px;color:var(--violet);font-size:12px;font-weight:800;letter-spacing:.05em}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:#d8d3ec}
+.scene{margin:8px auto;max-width:92%;text-align:center;font-size:13px;color:var(--sub);background:rgba(255,255,255,.6);border-radius:12px;padding:6px 12px}
+.profile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 4px;display:flex;gap:12px;align-items:flex-start}
+.profile .avatar{width:46px;height:46px;font-size:28px}
+.profile b{font-size:15px}
+.profile p{margin:2px 0 0;font-size:13px;color:var(--sub);white-space:pre-wrap}
+.rules{background:#fff;border:2px solid var(--violet);border-radius:18px;padding:14px 16px;margin:8px 2px}
+.rules h3{margin:0 0 2px;font-size:16px}
+.rules .lead{margin:0 0 8px;font-size:13px;color:var(--sub)}
+.rules ul{margin:0;padding-left:20px;font-size:14px}
+.rules li{margin:3px 0}
+.fb{border-radius:16px;padding:11px 14px;margin:10px 2px;font-size:14px;animation:rise .3s ease}
+.fb .tag{display:flex;justify-content:space-between;font-weight:800;margin-bottom:2px}
+.fb.good{background:var(--good-bg);border:1px solid #b6e6cb}.fb.good .tag{color:var(--good)}
+.fb.ok{background:var(--ok-bg);border:1px solid #f1d9a2}.fb.ok .tag{color:var(--ok)}
+.fb.bad{background:var(--bad-bg);border:1px solid #f6bfd0}.fb.bad .tag{color:var(--bad)}
+.clear{text-align:center;background:#fff;border:2px dashed var(--pink);border-radius:18px;padding:16px;margin:14px 2px}
+.clear .big{font-size:34px;font-weight:900;color:var(--pink-d)}
+.clear p{margin:4px 0;font-size:14px}
+
+.panel{padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;max-height:52%;overflow-y:auto}
+.panel:empty{display:none}
+.panel .ask{font-size:12px;font-weight:800;color:var(--violet);margin:0 2px}
+.choice{
+  text-align:left;min-height:48px;padding:11px 14px;border-radius:14px;
+  border:2px solid var(--line);background:#fff;font-size:14px;line-height:1.5;
+  white-space:pre-wrap;cursor:pointer;transition:border-color .1s,transform .08s;
+}
+.choice:hover{border-color:var(--violet)}
+.choice:active{transform:scale(.99);border-color:var(--pink)}
+
+/* ---------- result ---------- */
+.rank-card{text-align:center;background:#fff;border:2px solid var(--pink);border-radius:22px;padding:20px 16px;margin:6px 0 14px;box-shadow:0 10px 24px rgba(255,79,135,.18)}
+.rank-card .lead{font-size:15px;font-weight:700}
+.rank-card .rank{font-size:30px;font-weight:900;line-height:1.3;color:var(--pink-d);margin:6px 0}
+.rank-card .emoji{font-size:48px}
+.rank-card .pt{font-size:15px;color:var(--sub)}
+.rank-card .pt b{font-size:28px;color:var(--ink)}
+.bars{display:grid;gap:10px}
+.bar-row{font-size:13px}
+.bar-row .meta{display:flex;justify-content:space-between;margin-bottom:3px}
+.bar-row .track{height:12px;background:#eceaf5;border-radius:999px;overflow:hidden}
+.bar-row .track i{display:block;height:100%;background:linear-gradient(90deg,#8b7bff,var(--pink));border-radius:999px;width:0;transition:width .8s ease}
+.advice{font-size:14px;margin:0}
+.advice b{color:var(--pink-d)}
+
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- スタート画面 -->
+  <section class="screen" id="start">
+    <div class="hero">
+      <div class="emoji">💬</div>
+      <h1><span>マッチしても会えないお前へ</span>会話術ゲーム<br>初デートへの道</h1>
+      <p>相手の返信は、お前の返し方で変わる。<br>全4ステージ・15問。最後に会話レベルが出る。</p>
+    </div>
+    <div class="card">
+      <h2>ステージ一覧</h2>
+      <ul class="stage-list" id="stageList"></ul>
+    </div>
+    <div class="card">
+      <h2>ルールはシンプル</h2>
+      <p style="margin:0;font-size:14px">相手のメッセージが出る → 3つの選択肢から返信を選ぶ → 相手の反応と解説が出る。<br>質問攻めは返信が短くなる。深掘りと二往復同情法なら、相手がどんどん話してくれる。</p>
+    </div>
+    <button class="primary" id="startBtn">ゲームスタート！</button>
+    <p class="note">相手の「ミサキさん」は架空の人物です。</p>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section hidden id="game" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <header class="top">
+      <div class="row1">
+        <div class="stage-name" id="stageName">STAGE 1</div>
+        <div class="score">SCORE <b id="score">0</b> pt</div>
+      </div>
+      <div class="mood">
+        <span class="face" id="moodFace">😐</span>
+        <div class="bar"><i id="moodFill"></i></div>
+        <small>話してくれ度</small>
+      </div>
+    </header>
+    <main class="chat" id="chat" aria-live="polite"></main>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section hidden class="screen" id="result"></section>
+</div>
+
+<script>
+"use strict";
+
+/* ===================== データ ===================== */
+const PTS  = {good:10, ok:5, bad:0};
+const MOOD = {good:25, ok:5, bad:-20};
+const TAG  = {good:"ナイス！", ok:"惜しい！", bad:"NG！"};
+const c = (type, text, reply, fb) => ({type, text, reply, fb});
+
+const STAGES = [
+{
+  name:"ステージ1", title:"1〜3通目の型", chapter:"第4章", icon:"💌",
+  lead:"マッチ成立！1通目から3通目で「会う話の準備」までたどり着け。",
+  rules:[
+    "1通目は短く。相手専用の一行を入れる",
+    "2通目は深掘り。質問は1つだけ。共感か自分の話は1行",
+    "3通目は会う話の布石を置く。「カフェとか好きですか？」くらいまで"
+  ],
+  steps:[
+    { label:"1通目", scene:"マッチしました！ミサキさんのプロフィールを見て、1通目を送ろう。",
+      profile:{name:"ミサキ（26）", bio:"趣味：ちいかわ・ゲーム・カフェ\n休みの日は家でゲームしたり、カフェでのんびりしてます☕"},
+      choices:[
+        c("good","はじめまして。プロフィールのちいかわが気になって、メッセージしました。",
+          ["はじめまして！ちいかわ好きなんですか？嬉しいです☺️","グッズ集めてるので、気づいてもらえてびっくりしました！"],
+          "相手専用の一行が入ってる。短いのに「ちゃんと見てくれてる」と伝わる。これが1通目の型。"),
+        c("ok","はじめまして。マッチありがとうございます。よろしくお願いします。",
+          ["はじめまして。よろしくお願いします"],
+          "丁寧だけど、誰にでも送れる文章。プロフィールから1つ拾った「相手専用の一行」を足そう。"),
+        c("bad","はじめまして！マッチありがとうございます！\n僕は営業の仕事をしていて、趣味は映画とゲームで、休みの日は友達とキャンプに行ったりします。\nミサキさんはお仕事は何をされていますか？休みの日は何をしていますか？",
+          ["ありがとうございます。よろしくお願いします"],
+          "長文＋質問2つ。重いし、面接みたいになる。1通目は2〜3行で、相手専用の一行だけ。")
+      ]},
+    { label:"2通目", scene:"数通やり取りして…ミサキさんから返信が来た。",
+      partner:"ちいかわ好きです！休みは家でゲームしてることが多いです。",
+      choices:[
+        c("good","いいですね。僕もゲーム好きです。ゲームのどういうところが好きなんですか？",
+          ["ありがとうございます！","ストーリーに入り込めるところが好きです。夜ふかしして一気にクリアしちゃうこともあって😂"],
+          "質問は1つだけ、しかも感情を聞いてる。自分の話も1行だけ。だから相手がどんどん話してくれる。"),
+        c("ok","何のゲームしてるんですか？",
+          ["RPGが多いです"],
+          "第4章ではこれでもOK。質問も1つだけ。でも事実を聞くと「〇〇です」で終わりがち。第5章の「どういうところが好き？」と感情まで聞くと、さらに伸びる。"),
+        c("bad","何のゲームですか？休みは毎週ゲームですか？仕事は何してるんですか？",
+          ["RPGです。仕事は事務です"],
+          "質問を3つ並べると面接官。答えるだけで疲れるから、返信も短くなる。質問は1通に1つ。")
+      ]},
+    { label:"3通目", scene:"2通目まで会話が続いた。ここで「会う話」の準備をしよう。",
+      partner:"それ、めっちゃわかります！ゲームの話できる人、あんまりいなくて😂",
+      choices:[
+        c("good","嬉しいです。カフェとか好きですか？",
+          ["好きです！休みの日にたまに行きますよ☺️"],
+          "3通目は誘うんじゃなくて、会う話の布石を置くだけ。「今度行きませんか」はもう誘っちゃってる。本当の誘い（場所と日にち2つ）は第6章。"),
+        c("ok","僕もです。ゲームの話、いつでもしましょう。",
+          ["はい！またお話ししましょう😊"],
+          "悪くないけど、会う話が出てない。3通目になったら、軽く「カフェとか好きですか？」を出してみよう。"),
+        c("bad","今度の土曜の夜、19時から飲みに行きませんか？お店は僕が予約します！",
+          ["えっと…まだちょっと早いかなって😅"],
+          "いきなり夜の長いデートは重い。最初は昼に1時間のお茶。まずは軽く会う話を出すだけでいい。")
+      ]}
+  ]
+},
+{
+  name:"ステージ2", title:"深掘りの型", chapter:"第5章", icon:"🔍",
+  lead:"質問を増やすな。1つの話題を深くしろ。聞くのは事実じゃなくて感情だ。",
+  rules:[
+    "質問は1通に1つだけ（質問→答え→質問→答えは面接）",
+    "感情を聞く。「どんな感じだった？」「どういうところが好き？」",
+    "自分の話は1行だけ。バランスは相手7：自分3"
+  ],
+  steps:[
+    { label:"深掘り①", scene:"ミサキさんが趣味を教えてくれた。ここから深掘りだ。",
+      partner:"ちいかわが好きなんです！",
+      choices:[
+        c("good","ちいかわのどういうところが好きなんですか？",
+          ["顔が可愛くて、見てるだけで癒されるんです☺️","ハチワレが特に好きで、グッズもついつい集めちゃって…"],
+          "「どういうところが好き？」で感情を聞けた。感情を聞くと、相手は話したくなる。"),
+        c("ok","いつから好きなんですか？",
+          ["去年からです！"],
+          "質問が1つなのは◎。でも「いつから」は事実の質問。「〇〇です」で終わるから、会話が広がらない。"),
+        c("bad","どのキャラが好き？グッズは集めてる？映画は見た？",
+          ["ハチワレです。グッズは少し…"],
+          "質問3連発で、返信が一気に短くなった。深掘りは1つの話題を深く。質問は1つだけ。")
+      ]},
+    { label:"深掘り②", scene:"相手がたくさん話してくれた。次の返し方が大事。",
+      partner:"見てるだけで疲れが取れるんです！ほんとに癒されます☺️",
+      choices:[
+        c("good","わかります。僕も素直に好きです。どんなときに癒されるんですか？",
+          ["仕事で疲れて帰った夜とか、寝る前に見ちゃいます😆","ちいかわ見てるとほっとするんですよね"],
+          "共感＋自分の話1行＋質問1つ。バランスは相手7：自分3。主役は相手のまま。"),
+        c("ok","そうなんですね！",
+          ["はい！"],
+          "受け止めてるけど、深掘りがない。質問がないと、会話はそこで止まる。"),
+        c("bad","僕もアニメ大好きで、毎週10本くらい見てて、この前も徹夜で一気見して、特に今期は〇〇が神で、〇〇のシーンが最高で…",
+          ["そうなんですね…"],
+          "自分の話が長すぎて、主役が入れ替わった。自分の話は1行だけ。")
+      ]},
+    { label:"沈黙", scene:"会話が止まった。ミサキさんの返信がこない。沈黙が怖い…！",
+      choices:[
+        c("good","ちょっと考えてました。ごめんなさい。",
+          ["ふふ、正直ですね😂 私もちょっと考えてました","さっきの話、もうちょっと聞きたいです！"],
+          "沈黙は怖がらなくていい。正直に言えば、相手も気が楽になる。"),
+        c("ok","そういえば、休みの日って何してるんですか？",
+          ["えっと、家でゲームとかですかね"],
+          "沈黙を次の質問で埋めに行くと、質問攻めの入口。沈黙は相手も考えてる時間。"),
+        c("bad","あれ？つまらなかったですか？趣味とか仕事とか、何でもいいので話してください！",
+          ["いえ、そんなことは…"],
+          "沈黙を責めるのも、質問を連発して埋めるのもNG。相手が引く。")
+      ]}
+  ]
+},
+{
+  name:"ステージ3", title:"二往復同情法", chapter:"付録", icon:"🤝",
+  lead:"返信が短い。相手が疲れてる。そんなとき、信頼を掴む型がある。",
+  rules:[
+    "1往復目：相手の状況を聞く（「何をしてるんですか？」）",
+    "2往復目：同情する（「それは大変ですねー」）",
+    "「忙しいですか？」と直接聞くのはNG。はい・いいえで終わる",
+    "同情は、相手の言葉を受けてから。いきなりアドバイスもNG"
+  ],
+  steps:[
+    { label:"返信が短い｜1往復目", scene:"ミサキさんの返信が短くなってきた。ここで二往復同情法。",
+      partner:"そうですね。",
+      choices:[
+        c("good","仕事なにしてるんですか？",
+          ["接客です。","最近ずっと人が足りなくて、バタバタしてます😅"],
+          "「忙しいですか？」と聞かずに、何をしてるかを聞いた。これが1往復目。相手が自分から状況を話してくれた。"),
+        c("ok","そうなんですね。僕もゲーム好きです。",
+          ["そうなんですね。接客の仕事なので、あまりゲームの時間なくて…"],
+          "追いかけずに終わるのは悪くない。でも状況を聞けば、同情する材料が手に入る。"),
+        c("bad","忙しいですか？",
+          ["まあ…接客なので。"],
+          "はい・いいえで終わる。「忙しい？」と直接聞くのはNG。何をしてるかを聞こう。")
+      ]},
+    { label:"返信が短い｜2往復目", scene:"状況がわかった。2往復目は同情！",
+      choices:[
+        c("good","それは忙しそうですねー。大変なんですね。",
+          ["そうなんです、土日は特に…😅","わかってもらえて嬉しいです。ありがとうございます！"],
+          "相手の言葉を受けてから同情できた。「わかってくれる人」として信頼が上がる。"),
+        c("ok","接客って、人と話すことが多いんですか？",
+          ["多いです。ずっと誰かと話してます"],
+          "状況をもう1つ聞くのも悪くない。でも同情のタイミングを逃してる。聞いたら、受けて、同情。"),
+        c("bad","接客なら転職したほうがいいですよ。接客は大変って言うし。",
+          ["いえ、そこまでは…"],
+          "いきなりアドバイスはNG。相手は解決策じゃなく、わかってほしいだけ。")
+      ]},
+    { label:"疲れてる｜1往復目", scene:"ミサキさんが疲れてるみたい。",
+      partner:"今日は仕事が忙しくて、疲れました…",
+      choices:[
+        c("good","何をしてたんですか？",
+          ["ずっと立ちっぱなしでした。","夕方からお客さんも多くて、休憩もあんまり取れなくて…"],
+          "疲れた理由じゃなく、何をしてたかを聞いた。相手が具体的に話してくれる。"),
+        c("ok","それは大変ですねー。",
+          ["そうなんです…ずっと立ちっぱなしで"],
+          "同情はいい。でも先に状況を聞かないと「何が？」となる。まず1往復目で状況を聞こう。"),
+        c("bad","僕も今日疲れました。昨日徹夜でゲームしてて…",
+          ["そうなんですね。私は立ちっぱなしで…"],
+          "相手の疲れに、自分の話をかぶせた。主役はミサキさん。まず相手の状況を聞こう。")
+      ]},
+    { label:"疲れてる｜2往復目", scene:"状況がわかった。同情で受け止めよう。",
+      choices:[
+        c("good","それは疲れますよねー。立ちっぱなしは、足が痛くなりますよね。",
+          ["そうなんです！足がパンパンで😂","そこまでわかってくれる人、あんまりいないです"],
+          "相手の言葉を受けて、具体的に同情できた。「わかってくれてる」が伝わる。"),
+        c("ok","そうなんですね。",
+          ["はい…"],
+          "受け取っただけで、同情がない。「それは疲れますよねー」まで言おう。"),
+        c("bad","立ちっぱなしなんだ。じゃあ今度、マッサージ行きませんか？",
+          ["えっ…😅 マッサージは大丈夫です"],
+          "同情を飛ばして、いきなり誘うのは早い。まず同情で信頼を掴む。")
+      ]},
+    { label:"悩んでる｜1往復目", scene:"ミサキさんが何か悩んでるみたい。",
+      partner:"ちょっと悩んでます…",
+      choices:[
+        c("good","どんなことで悩んでるんですか？",
+          ["仕事のことです。","最近、うまくいかないことが続いてて…"],
+          "広く聞いて、相手が話せる形にした。1往復目は状況を聞く。"),
+        c("ok","大丈夫ですか？",
+          ["大丈夫です。仕事のことなので…"],
+          "気づかいは◎。でも「大丈夫？」は「はい」で終わる。どんなことかを聞こう。"),
+        c("bad","悩み？今から電話で聞くよ！かけていい？",
+          ["えっ…いえ、仕事のことなので大丈夫です"],
+          "距離を詰めすぎ。悩みを聞くなら、メッセージで「どんなことで？」から。")
+      ]},
+    { label:"悩んでる｜2往復目", scene:"仕事の悩みだとわかった。2往復目は同情！",
+      choices:[
+        c("good","それは大変ですねー。仕事の悩みは、なかなか人に言えないですよね。",
+          ["そうなんです…。聞いてもらえて、ちょっと楽になりました","ありがとうございます😊"],
+          "相手の言葉を受けて同情できた。「人に言えない」まで言えると、さらに信頼が上がる。"),
+        c("ok","どんな悩みですか？詳しく教えてください。",
+          ["えっと…ちょっとまだ整理できてなくて"],
+          "聞く姿勢はいい。でも掘りすぎると相手が重くなる。まず同情して受け止めよう。"),
+        c("bad","仕事の悩みなら、まず上司に相談すればいいですよ。",
+          ["そうですね…"],
+          "いきなりのアドバイスはNG。「それは大変ですねー」で受け止めるのが先。")
+      ]}
+  ]
+},
+{
+  name:"ステージ4", title:"誘い方", chapter:"第6章", icon:"☕",
+  lead:"誘うのは勇気じゃない。タイミングと形だ。",
+  rules:[
+    "盛り上がった直後に誘う（返信が短いときは誘わない）",
+    "場所は1つ、日にちを2つに絞る（「土曜の昼か、日曜の昼」）",
+    "最初は昼のカフェで1時間。夜の長いデートは重い",
+    "断られたら理由を聞かない。「また時間あるときにでも」で終わる"
+  ],
+  steps:[
+    { label:"誘い方", scene:"ちいかわの話で盛り上がってきた！今がチャンス。",
+      partner:"そうなんです！お店に行くと、つい長居しちゃいます😆",
+      choices:[
+        c("good","今度、ちいかわのお店、一緒に見に行きませんか？土曜の昼か、日曜の昼、どっちがいいですか？",
+          ["行きたいです！日曜の昼がいいです☺️","楽しみにしてますね！"],
+          "盛り上がった直後に、場所は1つ、日にちを2つに絞って誘えた。2択だから、相手が答えやすい。土日しか空かないなら「来週の土曜か、再来週の土曜」と二週先まで出すと、さらに断られにくい（第7章）。"),
+        c("ok","今度、お茶でもしませんか？いつ空いてますか？",
+          ["いいですね。うーん、いつがいいかなぁ…"],
+          "タイミングはいい。でも「いつ空いてる？」だけだと相手の負担が大きい。「土曜の昼か日曜の昼」と絞ろう。"),
+        c("bad","今度の土曜の夜、19時から飲みに行きませんか？お店は僕が決めます！",
+          ["えっと…夜はちょっと…😅"],
+          "最初から夜の長いデートは重い。昼に1時間のカフェから。")
+      ]},
+    { label:"見極め", scene:"会話が冷めてきた。ミサキさんの返信が短い。今は誘うタイミング？",
+      partner:"そうですね。",
+      choices:[
+        c("good","そうなんですね。僕もゲーム好きです。また時間あるときにでも話しましょう。",
+          ["はい！またお話ししましょう😊"],
+          "冷めてるときは誘わない。追いかけず、短く返して相手のペースに合わせた。"),
+        c("ok","そうなんですね。",
+          ["はい"],
+          "追いかけないのはOK。でも自分の話を1行入れると、次につながる。"),
+        c("bad","今度お茶しませんか？土曜の昼か、日曜の昼で！",
+          ["ごめんなさい、ちょっと難しいです"],
+          "返信が短い・会話が冷めてるときに誘っても、断られるだけ。盛り上がった直後を待とう。")
+      ]},
+    { label:"断られたら", scene:"誘ってみたら、断られた…。ここでの返し方が大事。",
+      partner:"ごめんなさい、その日は難しいです。",
+      choices:[
+        c("good","わかりました。また時間あるときにでも。",
+          ["ありがとうございます😊 また連絡しますね"],
+          "理由を聞かず、追いかけず、短く終わらせた。これがいちばん印象に残る。"),
+        c("ok","そうですか…。また誘ってもいいですか？",
+          ["えっと…はい、また機会があれば…"],
+          "追いかけてはいない。でも「また誘っていい？」は相手が答えに困る。短く「また時間あるときにでも」で終わらせよう。"),
+        c("bad","えっ、なんでですか？理由を教えてください。来週ならいいですか？再来週は？",
+          ["……すみません、ちょっと難しいです"],
+          "断られたときは追いかけない。誘い直さない。理由も聞かない。その人はここまでだ。次に行こう。")
+      ]}
+  ]
+}
+];
+
+const RANKS = [
+  {min:90, emoji:"👑", name:"聞き上手の神",
+   text:"質問は1つ、感情を聞く、同情は2往復。型が身についてる。あとは実戦だ。まずは1人に送ってみろ。"},
+  {min:75, emoji:"🤝", name:"二往復同情の達人",
+   text:"かなりいい。ほぼ型どおりに動けてる。ミスった問題だけ、解説をもう一度読み返せ。"},
+  {min:55, emoji:"🔍", name:"深掘り見習い",
+   text:"半分は型が入ってる。あと一歩。「質問は1つ」「感情を聞く」「同情は聞いてから」を意識しろ。"},
+  {min:35, emoji:"🎤", name:"面接官",
+   text:"質問してばかりで、会話になってない。相手は答えるだけで疲れてる。質問は1通に1つ、まず感情を聞け。"},
+  {min:0,  emoji:"🤖", name:"質問攻めマシーン",
+   text:"全部いきなり突っ込んでる。大丈夫、全問NGでも伸びしろしかない。ステージ1から、もう一周やってみろ。"}
+];
+
+/* ===================== 画面まわり ===================== */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const chat = $("#chat"), panel = $("#panel");
+
+let state;
+function newState(){ return {score:0, mood:50, stagePts:[0,0,0,0], counts:{good:0, ok:0, bad:0}}; }
+
+function show(id){
+  for (const s of ["start","game","result"]) $("#"+s).hidden = (s !== id);
+  if (id === "game") $("#game").style.display = "flex";
+}
+function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+
+function setMood(v){
+  state.mood = Math.max(0, Math.min(100, v));
+  $("#moodFill").style.width = state.mood + "%";
+  $("#moodFace").textContent = state.mood < 25 ? "😒" : state.mood < 50 ? "😐" : state.mood < 75 ? "🙂" : "😆";
+}
+function setScore(v){
+  state.score = v;
+  const b = $("#score"); b.textContent = v;
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+}
+
+function addBubble(who, text){
+  const row = el("div", "row " + who);
+  if (who === "partner") row.append(el("div", "avatar", "👩"));
+  row.append(el("div", "bubble", text));
+  chat.append(row); scrollDown();
+}
+function addTyping(){
+  const row = el("div", "row partner");
+  row.append(el("div", "avatar", "👩"));
+  const t = el("div", "bubble typing");
+  t.append(el("span"), el("span"), el("span"));
+  row.append(t); chat.append(row); scrollDown();
+  return row;
+}
+async function partnerSay(lines){
+  for (const t of lines){
+    const ty = addTyping();
+    await sleep(Math.min(350 + t.length * 22, 1100));
+    ty.remove();
+    addBubble("partner", t);
+    await sleep(220);
+  }
+}
+function addDivider(text){ chat.append(el("div", "divider", text)); scrollDown(); }
+function addScene(text){ chat.append(el("div", "scene", text)); scrollDown(); }
+function addProfile(p){
+  const box = el("div", "profile");
+  box.append(el("div", "avatar", "👩"));
+  const body = el("div");
+  body.append(el("b", null, p.name), el("p", null, p.bio));
+  box.append(body); chat.append(box); scrollDown();
+}
+
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function pickChoice(choices){
+  return new Promise(res => {
+    panel.replaceChildren(el("p", "ask", "どう返す？"));
+    shuffle(choices.slice()).forEach(ch => {
+      const b = el("button", "choice", ch.text);
+      b.addEventListener("click", () => { panel.replaceChildren(); res(ch); }, {once:true});
+      panel.append(b);
+    });
+    panel.scrollTop = 0;
+  });
+}
+function waitAction(label){
+  return new Promise(res => {
+    const b = el("button", "primary", label);
+    b.addEventListener("click", () => { panel.replaceChildren(); res(); }, {once:true});
+    panel.replaceChildren(b);
+  });
+}
+
+async function playStep(st, step, idx){
+  addDivider(`${st.name}｜${idx + 1}/${st.steps.length}　${step.label}`);
+  addScene(step.scene);
+  if (step.profile) addProfile(step.profile);
+  if (step.partner) await partnerSay([step.partner]);
+
+  const ch = await pickChoice(step.choices);
+  addBubble("me", ch.text);
+  await sleep(350);
+  await partnerSay(ch.reply);
+
+  const pts = PTS[ch.type];
+  state.counts[ch.type]++;
+  setScore(state.score + pts);
+  setMood(state.mood + MOOD[ch.type]);
+
+  const fb = el("div", "fb " + ch.type);
+  const tag = el("div", "tag");
+  tag.append(el("span", null, (ch.type === "good" ? "⭕ " : ch.type === "ok" ? "△ " : "✕ ") + TAG[ch.type]), el("span", null, "+" + pts + " pt"));
+  fb.append(tag, el("div", null, ch.fb));
+  chat.append(fb); scrollDown();
+
+  await waitAction(idx === st.steps.length - 1 ? "ステージ結果を見る" : "次へ");
+  return pts;
+}
+
+async function runGame(){
+  state = newState();
+  setScore(0); setMood(50);
+  show("game");
+
+  for (let si = 0; si < STAGES.length; si++){
+    const st = STAGES[si];
+    chat.replaceChildren();
+    $("#stageName").textContent = `${st.icon} ${st.name}：${st.title}`;
+
+    const rules = el("div", "rules");
+    rules.append(el("h3", null, `${st.icon} ${st.name}：${st.title}`), el("p", "lead", st.lead));
+    const ul = el("ul"); st.rules.forEach(r => ul.append(el("li", null, r)));
+    rules.append(ul); chat.append(rules);
+    await waitAction(`${st.name}スタート！`);
+
+    let got = 0;
+    for (let i = 0; i < st.steps.length; i++) got += await playStep(st, st.steps[i], i);
+    state.stagePts[si] = got;
+
+    const max = st.steps.length * 10;
+    const clear = el("div", "clear");
+    clear.append(el("div", null, "STAGE CLEAR!"), el("div", "big", `${got} / ${max}`),
+      el("p", null, got === max ? "パーフェクト！型が完璧に入ってる。" : `読み返すなら ${st.chapter}${st.chapter === "付録" ? "（二往復同情法）" : ""}`));
+    chat.append(clear); scrollDown();
+    await waitAction(si < STAGES.length - 1 ? "次のステージへ" : "結果を見る");
+  }
+  showResult();
+}
+
+function showResult(){
+  const maxAll = STAGES.reduce((s, st) => s + st.steps.length * 10, 0);
+  const pct = Math.round(state.score / maxAll * 100);
+  const rank = RANKS.find(r => pct >= r.min);
+
+  let best = null;
+  try {
+    best = parseInt(localStorage.getItem("kaiwa-game-best"), 10);
+    if (!(best >= state.score)) { localStorage.setItem("kaiwa-game-best", String(state.score)); best = state.score; }
+  } catch (e) { best = null; }
+
+  const box = $("#result");
+  box.replaceChildren();
+
+  const rc = el("div", "rank-card");
+  rc.append(el("div", "emoji", rank.emoji), el("div", "lead", "お前の会話レベルは"),
+    el("div", "rank", `【${rank.name}】だ`));
+  const pt = el("div", "pt"); pt.append(document.createTextNode("SCORE "), el("b", null, String(state.score)), document.createTextNode(` / ${maxAll} pt（${pct}%）`));
+  rc.append(pt, el("p", null, rank.text));
+  if (best != null) rc.append(el("div", "pt", `ベスト：${best} pt`));
+  box.append(rc);
+
+  const stats = el("div", "card");
+  stats.append(el("h2", null, "ステージ別スコア"));
+  const bars = el("div", "bars");
+  let weakIdx = -1, weakPct = 101;
+  STAGES.forEach((st, i) => {
+    const max = st.steps.length * 10, p = Math.round(state.stagePts[i] / max * 100);
+    if (p < weakPct){ weakPct = p; weakIdx = i; }
+    const row = el("div", "bar-row");
+    const meta = el("div", "meta"); meta.append(el("span", null, `${st.icon} ${st.name}：${st.title}`), el("span", null, `${state.stagePts[i]} / ${max}`));
+    const track = el("div", "track"), fill = el("i"); track.append(fill);
+    row.append(meta, track); bars.append(row);
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = p + "%"; }));
+  });
+  stats.append(bars); box.append(stats);
+
+  const adv = el("div", "card");
+  adv.append(el("h2", null, "次にやること"));
+  const ap = el("p", "advice");
+  if (weakPct >= 100){
+    ap.textContent = "全ステージ満点。型は完璧だ。あとは、実際のメッセージで試すだけ。";
+  } else {
+    const w = STAGES[weakIdx];
+    ap.append(document.createTextNode("いちばん弱かったのは "), el("b", null, `${w.name}（${w.title}）`),
+      document.createTextNode(`。${w.chapter}${w.chapter === "付録" ? "の二往復同情法" : ""}を読み返してから、もう一周やってみろ。`));
+  }
+  adv.append(ap);
+  adv.append(el("p", "advice", `選択の内訳：ナイス ${state.counts.good} ／ 惜しい ${state.counts.ok} ／ NG ${state.counts.bad}`));
+  box.append(adv);
+
+  const again = el("button", "primary", "もう一度やる");
+  again.addEventListener("click", runGame);
+  const copy = el("button", "secondary", "結果をコピー");
+  copy.addEventListener("click", async () => {
+    const text = `【会話術ゲーム】お前の会話レベルは【${rank.name}】だ！（${state.score} / ${maxAll} pt）`;
+    try { await navigator.clipboard.writeText(text); copy.textContent = "コピーしました！"; }
+    catch (e) { copy.textContent = "コピーできませんでした"; }
+    setTimeout(() => { copy.textContent = "結果をコピー"; }, 2000);
+  });
+  box.append(again, copy);
+
+  show("result");
+  box.scrollTop = 0;
+}
+
+/* ===================== 起動 ===================== */
+(function init(){
+  const ul = $("#stageList");
+  STAGES.forEach(st => {
+    const li = el("li");
+    li.append(el("div", "ico", st.icon));
+    const d = el("div");
+    d.append(el("b", null, `${st.name}：${st.title}`), el("small", null, `${st.chapter}｜${st.steps.length}問`));
+    li.append(d); ul.append(li);
+  });
+  $("#startBtn").addEventListener("click", runGame);
+})();
+</script>
+</body>
+</html>
